@@ -1,0 +1,128 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  email        String           @unique
+  name         String
+  passwordHash String
+  role         String           @default("CUSTOMER")
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  addresses    Address[]
+  cart         CartItem[]
+  orders       Order[]
+  sessions     RefreshSession[]
+  reviews      Review[]
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  sku         String      @unique
+  name        String
+  description String
+  brand       String
+  price       Decimal     @db.Decimal(12, 2)
+  stock       Int         @default(0)
+  active      Boolean     @default(true)
+  categoryId  Int
+  createdAt   DateTime    @default(now())
+  cart        CartItem[]
+  items       OrderItem[]
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviews     Review[]
+
+  @@index([categoryId])
+}
+
+model Address {
+  id     Int    @id @default(autoincrement())
+  userId Int
+  label  String
+  city   String
+  street String
+  phone  String
+  user   User   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  productId Int
+  quantity  Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user      User    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  status          String      @default("PENDING")
+  total           Decimal     @db.Decimal(12, 2)
+  shippingAddress String
+  createdAt       DateTime    @default(now())
+  user            User        @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items           OrderItem[]
+  payment         Payment?
+
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  product   Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model RefreshSession {
+  id        String    @id
+  userId    Int
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user      User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([userId, productId])
+}
+
+model Payment {
+  id      Int     @id @default(autoincrement())
+  orderId Int     @unique
+  method  String
+  status  String
+  amount  Decimal @db.Decimal(12, 2)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}

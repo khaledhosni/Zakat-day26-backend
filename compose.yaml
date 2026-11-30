@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: commerce
+      POSTGRES_PASSWORD: commerce
+      POSTGRES_DB: commerce
+    ports:
+      - "5432:5432"
+    volumes:
+      - commerce_data:/var/lib/postgresql/data
+      - ./database.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+volumes:
+  commerce_data:
